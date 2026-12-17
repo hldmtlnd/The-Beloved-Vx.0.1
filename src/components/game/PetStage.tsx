@@ -75,32 +75,45 @@ export function PetStage({
 
   useEffect(() => {
     if (!petting) return;
-    const id = window.setInterval(() => pulsePet(), 420);
     pulsePet();
-    return () => window.clearInterval(id);
+    let raf = 0;
+    let lastPulse = performance.now();
+    const tick = (now: number) => {
+      if (now - lastPulse >= 1000) {
+        pulsePet();
+        lastPulse = now;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
   }, [petting, pulsePet]);
 
   useEffect(() => {
+    const activeMotion = motion.current;
     if (sleeping || playing || acting !== "none") {
-      motion.current.blink = false;
+      activeMotion.blink = false;
       return;
     }
     let timeout = 0;
     let flash = 0;
     const loop = () => {
-      timeout = window.setTimeout(() => {
-        if (motion.current.anim === "sit") motion.current.blink = true;
-        flash = window.setTimeout(() => {
-          motion.current.blink = false;
-          loop();
-        }, 140);
-      }, 2400 + Math.random() * 2800);
+      timeout = window.setTimeout(
+        () => {
+          if (activeMotion.anim === "sit") activeMotion.blink = true;
+          flash = window.setTimeout(() => {
+            activeMotion.blink = false;
+            loop();
+          }, 140);
+        },
+        2400 + Math.random() * 2800,
+      );
     };
     loop();
     return () => {
       window.clearTimeout(timeout);
       window.clearTimeout(flash);
-      motion.current.blink = false;
+      activeMotion.blink = false;
     };
   }, [sleeping, playing, acting]);
 
@@ -109,10 +122,13 @@ export function PetStage({
       wanderTo.current = null;
       return;
     }
-    const id = window.setInterval(() => {
-      if (Math.random() > 0.5) return;
-      wanderTo.current = FLOOR_X_MIN + 8 + Math.random() * (FLOOR_X_MAX - FLOOR_X_MIN - 16);
-    }, 8000 + Math.random() * 5000);
+    const id = window.setInterval(
+      () => {
+        if (Math.random() > 0.5) return;
+        wanderTo.current = FLOOR_X_MIN + 8 + Math.random() * (FLOOR_X_MAX - FLOOR_X_MIN - 16);
+      },
+      8000 + Math.random() * 5000,
+    );
     return () => window.clearInterval(id);
   }, [sleeping, playing, petting, acting, hiding]);
 
@@ -207,16 +223,30 @@ export function PetStage({
     }, 900);
   }
 
+  function isOverMandy(clientX: number, clientY: number) {
+    const mandy = stageRef.current?.querySelector<HTMLElement>("[data-mandy-character]");
+    const box = mandy?.getBoundingClientRect();
+    if (!box) return false;
+    const paddingX = Math.max(22, box.width * 0.18);
+    const paddingY = Math.max(24, box.height * 0.12);
+    return (
+      clientX >= box.left - paddingX &&
+      clientX <= box.right + paddingX &&
+      clientY >= box.top - paddingY &&
+      clientY <= box.bottom + paddingY
+    );
+  }
+
   function onPointerDown(e: PointerEvent<HTMLDivElement>) {
     if (playing) return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    const p = pointFromEvent(e.clientX, e.clientY);
-    const near = Math.abs(p.px - motion.current.x) < 16;
-    if (near) {
+    pointFromEvent(e.clientX, e.clientY);
+    if (isOverMandy(e.clientX, e.clientY)) {
       setPetting(true);
       spawnHeart(e.clientX, e.clientY);
       lastPulse.current = Date.now();
     } else if (!sleeping) {
+      const p = pointFromEvent(e.clientX, e.clientY);
       wanderTo.current = clamp(p.px, FLOOR_X_MIN, FLOOR_X_MAX);
     }
   }
@@ -225,7 +255,7 @@ export function PetStage({
     pointFromEvent(e.clientX, e.clientY);
     if (!petting) return;
     if (Date.now() - lastPulse.current > 180) {
-      spawnHeart(e.clientX, e.clientY);
+      if (isOverMandy(e.clientX, e.clientY)) spawnHeart(e.clientX, e.clientY);
       lastPulse.current = Date.now();
     }
   }
@@ -258,6 +288,51 @@ export function PetStage({
             "radial-gradient(ellipse 50% 80% at 18% 0%, color-mix(in oklab, var(--color-cream) 14%, transparent), transparent 70%)",
         }}
       />
+
+      <div className="room-scene pointer-events-none absolute inset-0" aria-hidden="true">
+        <div className="room-window">
+          <div className="window-sky">
+            <span className="window-moon" />
+            <span className="window-star window-star-one" />
+            <span className="window-star window-star-two" />
+            <span className="window-landscape" />
+          </div>
+          <span className="window-cross window-cross-v" />
+          <span className="window-cross window-cross-h" />
+          <span className="window-sill" />
+          <span className="window-curtain window-curtain-left" />
+          <span className="window-curtain window-curtain-right" />
+        </div>
+
+        <div className="wall-frame">
+          <div className="wall-picture">
+            <span className="wall-picture-moon" />
+            <span className="wall-picture-hill wall-picture-hill-one" />
+            <span className="wall-picture-hill wall-picture-hill-two" />
+          </div>
+        </div>
+
+        <div className="wall-shelf" />
+        <div className="shelf-books">
+          <span />
+          <span />
+          <span />
+        </div>
+        <div className="shelf-plant">
+          <span className="plant-pot" />
+          <span className="plant-leaf plant-leaf-one" />
+          <span className="plant-leaf plant-leaf-two" />
+        </div>
+        <div className="room-lamp">
+          <span className="lamp-glow" />
+          <span className="lamp-shade" />
+          <span className="lamp-stem" />
+          <span className="lamp-base" />
+        </div>
+        <span className="room-dust dust-one" />
+        <span className="room-dust dust-two" />
+        <span className="room-dust dust-three" />
+      </div>
 
       <div
         className="pointer-events-none absolute inset-x-0"
@@ -311,10 +386,7 @@ export function PetStage({
           >
             z
           </span>
-          <span
-            className="absolute left-6"
-            style={{ animation: "zzz 2.4s ease-out 1s infinite" }}
-          >
+          <span className="absolute left-6" style={{ animation: "zzz 2.4s ease-out 1s infinite" }}>
             z
           </span>
         </div>

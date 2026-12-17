@@ -1,14 +1,7 @@
 import { create } from "zustand";
 import { clamp } from "@/lib/utils";
-import {
-  AWAKE_RATES,
-  DEFAULT_STATE,
-  FOODS,
-  MAX_BOND,
-  MAX_LOG,
-  MAX_OFFLINE_SEC,
-  SLEEP_RATES,
-} from "./constants";
+import { DEFAULT_STATE, FOODS, MAX_BOND, MAX_LOG, MAX_OFFLINE_SEC } from "./constants";
+import { advanceNeeds } from "./logic";
 import {
   isHiding,
   phraseForFeed,
@@ -34,7 +27,7 @@ type PetStore = PetState & {
   actingUntil: number;
   hydrate: () => void;
   start: () => void;
-  tick: (dt: number) => void;
+  tick: () => void;
   setOverlay: (overlay: Overlay) => void;
   feed: (id: FoodId) => boolean;
   beginPlay: () => boolean;
@@ -50,23 +43,37 @@ type PetStore = PetState & {
 };
 
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
+let pendingSave: PetState | null = null;
+let lastPetRewardAt = 0;
+
+function cancelScheduledSave() {
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = null;
+  pendingSave = null;
+}
+
+function writeImmediately(state: PetState) {
+  cancelScheduledSave();
+  writeSave(state);
+}
 
 function scheduleSave(state: PetState) {
+  pendingSave = state;
   if (saveTimer) return;
   saveTimer = setTimeout(() => {
     saveTimer = null;
-    writeSave(state);
+    const latest = pendingSave;
+    pendingSave = null;
+    if (latest) writeSave(latest);
   }, 3500);
 }
 
-function applyDecay(needs: Needs, sleeping: boolean, dt: number): Needs {
-  const rates = sleeping ? SLEEP_RATES : AWAKE_RATES;
-  return {
-    hunger: clamp(needs.hunger - rates.hunger * dt),
-    mood: clamp(needs.mood - rates.mood * dt),
-    energy: clamp(needs.energy - rates.energy * dt),
-    hygiene: clamp(needs.hygiene - rates.hygiene * dt),
-  };
+function advanceFromLastTick(
+  state: Pick<PetState, "lastTickAt" | "needs" | "sleeping">,
+  now: number,
+) {
+  const elapsed = Math.min(MAX_OFFLINE_SEC, Math.max(0, (now - state.lastTickAt) / 1000));
+  return { ...advanceNeeds(state.needs, state.sleeping, elapsed), lastTickAt: now };
 }
 
 function pushLog(log: CareEvent[], event: CareEvent): CareEvent[] {
@@ -107,8 +114,9 @@ export const usePetStore = create<PetStore>((set, get) => ({
     let sleeping = loaded.sleeping;
     if (loaded.started && loaded.lastTickAt) {
       const elapsed = Math.min(MAX_OFFLINE_SEC, Math.max(0, (now - loaded.lastTickAt) / 1000));
-      needs = applyDecay(loaded.needs, sleeping, elapsed);
-      if (sleeping && needs.energy >= 96) sleeping = false;
+      const advanced = advanceNeeds(loaded.needs, sleeping, elapsed);
+      needs = advanced.needs;
+      sleeping = advanced.sleeping;
     }
     const merged: PetState = {
       ...loaded,
@@ -117,8 +125,7 @@ export const usePetStore = create<PetStore>((set, get) => ({
       lastTickAt: now,
     };
     const awayHours = loaded.lastTickAt ? (now - loaded.lastTickAt) / 3600_000 : 0;
-    const phrase =
-      loaded.started && awayHours > 1 ? phraseWelcomeBack() : pickIdlePhrase(merged);
+    const phrase = loaded.started && awayHours > 1 ? phraseWelcomeBack() : pickIdlePhrase(merged);
     petAudio.setEnabled(merged.sound);
     set({
       ...merged,
@@ -128,7 +135,7 @@ export const usePetStore = create<PetStore>((set, get) => ({
       phraseAt: now,
       overlay: "none",
     });
-    if (merged.started) writeSave(merged);
+    if (merged.started) writeImmediately(merged);
   },
 
   start: () => {
@@ -149,16 +156,14 @@ export const usePetStore = create<PetStore>((set, get) => ({
       phraseAt: now,
       overlay: "none",
     });
-    writeSave(next);
+    writeImmediately(next);
   },
 
-  tick: (dt) => {
+  tick: () => {
     const s = get();
     if (!s.started || !s.hydrated) return;
     const now = Date.now();
-    const needs = applyDecay(s.needs, s.sleeping, dt);
-    let sleeping = s.sleeping;
-    if (sleeping && needs.energy >= 99) sleeping = false;
+    const { needs, sleeping } = advanceFromLastTick(s, now);
     let phrase = s.phrase;
     let phraseAt = s.phraseAt;
     if (now - phraseAt > 14_000 && s.overlay === "none" && !s.petting) {
@@ -182,11 +187,12 @@ export const usePetStore = create<PetStore>((set, get) => ({
     petAudio.unlock();
     petAudio.eat();
     const now = Date.now();
+    const current = advanceFromLastTick(s, now);
     const needs: Needs = {
-      hunger: clamp(s.needs.hunger + food.hunger),
-      mood: clamp(s.needs.mood + food.mood),
-      energy: clamp(s.needs.energy + food.energy),
-      hygiene: clamp(s.needs.hygiene + food.hygiene),
+      hunger: clamp(current.needs.hunger + food.hunger),
+      mood: clamp(current.needs.mood + food.mood),
+      energy: clamp(current.needs.energy + food.energy),
+      hygiene: clamp(current.needs.hygiene + food.hygiene),
     };
     set({
       needs,
@@ -202,25 +208,28 @@ export const usePetStore = create<PetStore>((set, get) => ({
       actingUntil: now + 5200,
       log: pushLog(s.log, { at: now, kind: "feed", detail: food.name }),
     });
-    writeSave(persistable(get()));
+    writeImmediately(persistable(get()));
     return true;
   },
 
   beginPlay: () => {
     const s = get();
-    if (s.needs.energy < 16) {
-      set({ phrase: "Más tarde. Ahora, el sofá.", phraseAt: Date.now() });
+    const now = Date.now();
+    const current = advanceFromLastTick(s, now);
+    if (current.needs.energy < 16) {
+      set({ ...current, phrase: "Más tarde. Ahora, el sofá.", phraseAt: now });
       return false;
     }
     petAudio.unlock();
     petAudio.tap();
-    set({ overlay: "play", sleeping: false });
+    set({ ...current, overlay: "play", sleeping: false });
     return true;
   },
 
   endPlay: (hits, rounds) => {
     const s = get();
     const now = Date.now();
+    const current = advanceFromLastTick(s, now);
     const coins = 2 + hits * 2;
     const mood = hits * 5;
     const energy = -(8 + hits * 2);
@@ -230,10 +239,10 @@ export const usePetStore = create<PetStore>((set, get) => ({
       coins: s.coins + coins,
       bond: clamp(s.bond + bond, 0, MAX_BOND),
       needs: {
-        hunger: clamp(s.needs.hunger - hits * 1.2),
-        mood: clamp(s.needs.mood + mood),
-        energy: clamp(s.needs.energy + energy),
-        hygiene: clamp(s.needs.hygiene - 3),
+        hunger: clamp(current.needs.hunger - hits * 1.2),
+        mood: clamp(current.needs.mood + mood),
+        energy: clamp(current.needs.energy + energy),
+        hygiene: clamp(current.needs.hygiene - 3),
       },
       phrase: hits === 0 ? "El puntero ganó. Inaceptable." : phraseForPlay(),
       phraseAt: now,
@@ -245,25 +254,29 @@ export const usePetStore = create<PetStore>((set, get) => ({
       }),
     });
     if (hits > 0) petAudio.success();
-    writeSave(persistable(get()));
+    writeImmediately(persistable(get()));
   },
 
   pulsePet: () => {
     const s = get();
     const now = Date.now();
+    if (now - lastPetRewardAt < 7000) return;
+    lastPetRewardAt = now;
+    const current = advanceFromLastTick(s, now);
     petAudio.purr(0.9);
     set({
       needs: {
-        ...s.needs,
-        mood: clamp(s.needs.mood + 4.2),
-        energy: clamp(s.needs.energy - 0.6),
+        ...current.needs,
+        mood: clamp(current.needs.mood + 2),
+        energy: clamp(current.needs.energy - 0.2),
       },
-      bond: clamp(s.bond + 5, 0, MAX_BOND),
+      bond: clamp(s.bond + 1, 0, MAX_BOND),
       phrase: phraseForPet(),
       phraseAt: now,
       lastTickAt: now,
       sleeping: false,
     });
+    scheduleSave(persistable({ ...get() }));
   },
 
   setPetting: (on) => set({ petting: on }),
@@ -272,15 +285,16 @@ export const usePetStore = create<PetStore>((set, get) => ({
     const s = get();
     const now = Date.now();
     if (now < s.busyUntil) return false;
+    const current = advanceFromLastTick(s, now);
     petAudio.unlock();
     petAudio.purr(1.1);
-    const bonus = s.needs.hygiene < 35 ? 12 : 0;
+    const bonus = current.needs.hygiene < 35 ? 12 : 0;
     set({
       needs: {
-        hunger: s.needs.hunger,
-        mood: clamp(s.needs.mood + 10 + bonus),
-        energy: clamp(s.needs.energy - 3),
-        hygiene: clamp(s.needs.hygiene + 46),
+        hunger: current.needs.hunger,
+        mood: clamp(current.needs.mood + 10 + bonus),
+        energy: clamp(current.needs.energy - 3),
+        hygiene: clamp(current.needs.hygiene + 46),
       },
       bond: clamp(s.bond + 12, 0, MAX_BOND),
       sleeping: false,
@@ -292,41 +306,43 @@ export const usePetStore = create<PetStore>((set, get) => ({
       actingUntil: now + 1800,
       log: pushLog(s.log, { at: now, kind: "groom", detail: "Cepillado" }),
     });
-    writeSave(persistable(get()));
+    writeImmediately(persistable(get()));
     return true;
   },
 
   toggleSleep: () => {
     const s = get();
     const now = Date.now();
+    const current = advanceFromLastTick(s, now);
     petAudio.unlock();
     petAudio.tap();
-    const sleeping = !s.sleeping;
+    const sleeping = !current.sleeping;
     set({
+      needs: current.needs,
       sleeping,
-      overlay: "none",
-      phrase: sleeping
-        ? "No existe el mundo. Solo esta manta."
-        : "Ya. Estoy. No exageres.",
-      phraseAt: now,
       lastTickAt: now,
+      overlay: "none",
+      phrase: sleeping ? "No existe el mundo. Solo esta manta." : "Ya. Estoy. No exageres.",
+      phraseAt: now,
       log: pushLog(s.log, {
         at: now,
         kind: sleeping ? "sleep" : "wake",
         detail: sleeping ? "A dormir" : "Despertó",
       }),
     });
-    writeSave(persistable(get()));
+    writeImmediately(persistable(get()));
   },
 
   setSound: (on) => {
     petAudio.setEnabled(on);
     set({ sound: on });
-    writeSave(persistable(get()));
+    writeImmediately(persistable(get()));
   },
 
   reset: () => {
+    cancelScheduledSave();
     clearSave();
+    lastPetRewardAt = 0;
     const now = Date.now();
     set({
       ...structuredClone(DEFAULT_STATE),
@@ -344,7 +360,7 @@ export const usePetStore = create<PetStore>((set, get) => ({
 
   flushSave: () => {
     const s = get();
-    if (s.started) writeSave(persistable(s));
+    if (s.started) writeImmediately(persistable(s));
   },
 
   say: (text) => set({ phrase: text, phraseAt: Date.now() }),

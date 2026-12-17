@@ -2,7 +2,7 @@ export type NeedKey = "hunger" | "mood" | "energy" | "hygiene";
 
 export type Needs = Record<NeedKey, number>;
 
-export type FoodId = "salmon" | "kibble" | "treat" | "milk";
+export type FoodId = "salmon" | "kibble" | "treat" | "catmilk";
 
 export type ActionKind = "feed" | "play" | "pet" | "groom" | "sleep" | "wake";
 

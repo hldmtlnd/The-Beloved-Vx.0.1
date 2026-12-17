@@ -23,19 +23,19 @@ export const DEFAULT_STATE: PetState = {
   log: [],
 };
 
-/** Decay / recovery per real second. ~3–6 hours for a full bar. */
+/** A gentle care rhythm that leaves room for real life between visits. */
 export const AWAKE_RATES: Needs = {
-  hunger: 100 / (3.2 * 3600),
-  mood: 100 / (4.4 * 3600),
-  energy: 100 / (5.0 * 3600),
-  hygiene: 100 / (6.5 * 3600),
+  hunger: 100 / (18 * 3600),
+  mood: 100 / (24 * 3600),
+  energy: 100 / (22 * 3600),
+  hygiene: 100 / (30 * 3600),
 };
 
 export const SLEEP_RATES = {
-  hunger: 100 / (5.5 * 3600),
-  mood: 100 / (9 * 3600),
-  energy: -(100 / (42 * 60)),
-  hygiene: 100 / (8 * 3600),
+  hunger: 100 / (30 * 3600),
+  mood: 100 / (40 * 3600),
+  energy: -(100 / (4 * 3600)),
+  hygiene: 100 / (36 * 3600),
 };
 
 export const MAX_OFFLINE_SEC = 8 * 3600;
@@ -74,9 +74,9 @@ export const FOODS: readonly Food[] = [
     hygiene: 0,
   },
   {
-    id: "milk",
-    name: "Leche tibia",
-    desc: "Un sorbo y el mundo mejora.",
+    id: "catmilk",
+    name: "Leche para gatos",
+    desc: "Un premio especial, en porción pequeña.",
     cost: 3,
     hunger: 12,
     mood: 10,

@@ -38,7 +38,7 @@ export function GameApp() {
       last = now;
       acc += dt;
       if (acc >= 1) {
-        tick(acc);
+        tick();
         acc = 0;
       }
       raf = requestAnimationFrame(loop);
@@ -47,7 +47,10 @@ export function GameApp() {
 
     const onVis = () => {
       if (document.hidden) flushSave();
-      else last = performance.now();
+      else {
+        last = performance.now();
+        tick();
+      }
     };
     document.addEventListener("visibilitychange", onVis);
     window.addEventListener("pagehide", flushSave);

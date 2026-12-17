@@ -120,7 +120,9 @@ export function MandyCharacter({ motion }: Props) {
         paint(url, false);
       }
 
-      displayX = calm ? m.x : damp(displayX, m.x, m.anim === "walk" || m.anim === "play" ? 16 : 11, dt);
+      displayX = calm
+        ? m.x
+        : damp(displayX, m.x, m.anim === "walk" || m.anim === "play" ? 16 : 11, dt);
       displayLookX = calm ? m.lookX : damp(displayLookX, m.lookX, 10, dt);
       displayLookY = calm ? m.lookY : damp(displayLookY, m.lookY, 10, dt);
       land = damp(land, 0, 13, dt);
@@ -171,6 +173,7 @@ export function MandyCharacter({ motion }: Props) {
     <div
       ref={rootRef}
       className="pointer-events-none absolute z-10 will-change-transform"
+      data-mandy-character
       data-mandy-anim="sit"
       data-mandy-x="50.0"
       style={{
@@ -182,7 +185,10 @@ export function MandyCharacter({ motion }: Props) {
       <div
         ref={poseRef}
         className="relative origin-bottom"
-        style={{ height: SPRITES.sit.height, transition: "height 180ms cubic-bezier(0.22, 1, 0.36, 1)" }}
+        style={{
+          height: SPRITES.sit.height,
+          transition: "height 180ms cubic-bezier(0.22, 1, 0.36, 1)",
+        }}
       >
         <img
           ref={sizerRef}

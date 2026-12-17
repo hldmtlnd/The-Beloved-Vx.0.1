@@ -60,17 +60,17 @@ const PETTED = [
 ];
 
 const FED: Record<string, string[]> = {
-  salmon: ["Por fin. Civilización.", "Salmón. No lo olvides mañana.", "Correcto. Continúa existiendo."],
+  salmon: [
+    "Por fin. Civilización.",
+    "Salmón. No lo olvides mañana.",
+    "Correcto. Continúa existiendo.",
+  ],
   kibble: ["Croquetas. Qué original.", "Sirve. No enamora.", "Lo tomaré como un avance."],
   treat: ["Soborno aceptado.", "Bien jugado.", "Otra y firmo la paz."],
-  milk: ["Tibio. Perfecto.", "El mundo se ordena.", "Mmm. Sigue con eso."],
+  catmilk: ["Tibio. Perfecto.", "El mundo se ordena.", "Mmm. Sigue con eso."],
 };
 
-const GROOMED = [
-  "Así se habla.",
-  "Vuelvo a ser yo.",
-  "Mi cuello te lo agradece. Yo también.",
-];
+const GROOMED = ["Así se habla.", "Vuelvo a ser yo.", "Mi cuello te lo agradece. Yo también."];
 
 const PLAYED = [
   "El puntero no se esconde de mí.",
