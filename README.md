@@ -1,24 +1,16 @@
-# The Beloved — Mandy
+# The Beloved — Mandy Alpha 0.1
 
-Una mascota virtual para cuidar a Mandy, jugar con ella y construir una pequeña historia juntas.
+Alpha jugable de Mandy en un `index.html` autónomo, con sus animaciones y su habitación incluidos como recursos locales.
 
-## Desarrollo
+## Probarla
 
-Requiere Node.js 22 o posterior.
+Descarga el repositorio y abre `index.html` en un navegador moderno. No requiere instalación, servidor ni conexión a internet. También funciona desde GitHub Pages si se activa Pages para la rama.
 
-```sh
-npm ci
-npm run dev
-```
+## Qué puedes probar
 
-La aplicación queda disponible en `http://localhost:8080`.
+- Alimentar a Mandy, jugar con el puntero, acariciarla, cepillarla y ponerla a dormir.
+- Ver sus animaciones, necesidades, monedas, vínculo y diario de cuidados.
+- Cerrar y volver a abrir la página. El progreso se guarda localmente en el navegador.
+- Usar la habitación en teléfono y escritorio, y activar pantalla completa desde la casa.
 
-## Verificación
-
-```sh
-npm test
-npm run typecheck
-npm run build
-```
-
-La partida se guarda en el almacenamiento local del navegador. Por ahora, el progreso no se sincroniza entre dispositivos.
+Es una Alpha de un jugador. El guardado vive en ese navegador y no se sincroniza entre dispositivos. Para reiniciar, abre la casa, entra a las opciones y elige **Reiniciar historia**.

@@ -1,0 +1,684 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#121114" />
+    <meta name="description" content="Una pequeña casa virtual para Mandy." />
+    <title>Mandy — The Beloved Alpha</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #121114;
+        --wall: #26252b;
+        --wall-light: #343239;
+        --surface: #1c1b20;
+        --surface-raised: #28262c;
+        --text: #f3ece3;
+        --muted: #b2a596;
+        --quiet: #81776e;
+        --accent: #c56a32;
+        --cream: #e8d5c0;
+        --good: #8a9d77;
+        --warn: #c4a066;
+        --bad: #cb7667;
+        --line: rgb(243 236 227 / 12%);
+        --shadow: 0 24px 72px rgb(0 0 0 / 42%);
+        font-family: Figtree, "Segoe UI", system-ui, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      * { box-sizing: border-box; }
+      html, body { width: 100%; min-height: 100%; margin: 0; }
+      body { min-height: 100svh; overflow: hidden; background: var(--bg); }
+      button { color: inherit; font: inherit; }
+      button:not(:disabled) { cursor: pointer; }
+      button:focus-visible { outline: 2px solid var(--cream); outline-offset: 3px; }
+      .hidden { display: none !important; }
+      .screen { position: fixed; inset: 0; overflow: hidden; }
+
+      .title-screen { display: grid; place-items: end center; isolation: isolate; background: #171519; }
+      .title-photo { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: center 24%; }
+      .title-screen::after { position: absolute; z-index: -1; inset: 0; content: ""; background: linear-gradient(180deg, rgb(18 17 20 / 12%) 0%, rgb(18 17 20 / 18%) 34%, rgb(18 17 20 / 76%) 66%, #121114 100%); }
+      .title-card { width: min(100%, 520px); padding: 28px 26px max(32px, env(safe-area-inset-bottom)); text-align: center; animation: rise-in 550ms cubic-bezier(.2,.8,.2,1) both; }
+      .eyebrow { margin: 0; color: var(--cream); font-size: 10px; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; }
+      .title-card h1 { margin: 10px 0 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp(58px, 16vw, 82px); font-weight: 400; letter-spacing: -.065em; line-height: .96; }
+      .title-copy { max-width: 335px; margin: 18px auto 0; color: #d0c6bb; font-size: 14px; line-height: 1.6; }
+      .primary-button { display: inline-flex; min-height: 52px; align-items: center; justify-content: center; gap: 10px; padding: 0 24px; border: 1px solid color-mix(in srgb, var(--cream) 26%, transparent); border-radius: 999px; background: var(--cream); color: #241b17; font-size: 14px; font-weight: 700; box-shadow: 0 12px 30px rgb(0 0 0 / 22%); transition: transform 160ms ease, background 160ms ease; }
+      .primary-button:hover { transform: translateY(-2px); background: #f2e4d3; }
+      .title-card .primary-button { margin-top: 27px; min-width: 190px; }
+      .title-foot { margin: 16px 0 0; color: rgb(232 213 192 / 62%); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
+
+      .game-screen { isolation: isolate; background: radial-gradient(ellipse 80% 62% at 50% 20%, #343238 0%, #242329 54%, #121114 100%); }
+      .room { position: absolute; inset: 0; overflow: hidden; pointer-events: auto; }
+      .room > * { pointer-events: none; }
+      .window { position: absolute; top: 18%; left: max(7%, calc(50% - 255px)); width: clamp(96px, 24vw, 142px); height: clamp(130px, 30vh, 188px); border: 5px solid #665248; border-radius: 52% 52% 8px 8px; background: linear-gradient(140deg, #a0846a, #40363a); box-shadow: 0 14px 40px rgb(0 0 0 / 24%), inset 0 0 0 1px rgb(232 213 192 / 20%); }
+      .window-sky { position: absolute; inset: 5px; overflow: hidden; border-radius: 48% 48% 4px 4px; background: linear-gradient(180deg, #252d3b, #676270 67%, #ae7c5e); }
+      .moon { position: absolute; top: 16%; right: 18%; width: 22px; aspect-ratio: 1; border-radius: 50%; background: #f0dfc0; box-shadow: 0 0 28px 9px rgb(240 223 192 / 24%); }
+      .star { position: absolute; width: 3px; aspect-ratio: 1; border-radius: 50%; background: #f0dfc0; animation: twinkle 3.7s ease-in-out infinite; }
+      .star.one { top: 31%; left: 22%; }
+      .star.two { top: 48%; left: 67%; animation-delay: 1.4s; }
+      .window-land { position: absolute; right: 0; bottom: 0; left: 0; height: 30%; background: linear-gradient(180deg, #4f5852, #29302e); }
+      .window-bar-v, .window-bar-h { position: absolute; background: #725c4f; box-shadow: 0 0 0 1px rgb(232 213 192 / 18%); }
+      .window-bar-v { top: 5px; bottom: 5px; left: calc(50% - 1.5px); width: 3px; }
+      .window-bar-h { top: 58%; right: 5px; left: 5px; height: 3px; }
+      .window-sill { position: absolute; right: -12%; bottom: -5px; left: -12%; height: 8px; border-radius: 99px; background: linear-gradient(#a0846a, #514039); box-shadow: 0 5px 14px rgb(0 0 0 / 22%); }
+      .curtain { position: absolute; top: -8px; width: 18%; height: 110%; border-radius: 0 0 45% 45%; background: linear-gradient(90deg, #572e2e, #9a5242 54%, #492b2b); box-shadow: inset -3px 0 6px rgb(18 17 20 / 24%); }
+      .curtain.left { left: -12%; }
+      .curtain.right { right: -12%; }
+      .wall-art { position: absolute; top: 20%; right: max(8%, calc(50% - 255px)); display: grid; width: clamp(75px, 17vw, 106px); aspect-ratio: 1; place-items: center; padding: 6px; border: 4px solid #725b49; background: #8d7057; box-shadow: 0 12px 28px rgb(0 0 0 / 24%); transform: rotate(2deg); }
+      .painting { position: relative; width: 100%; height: 100%; overflow: hidden; background: linear-gradient(#37414b, #a4876f); }
+      .painting-moon { position: absolute; top: 16%; right: 16%; width: 12px; aspect-ratio: 1; border-radius: 50%; background: var(--cream); box-shadow: 0 0 12px rgb(232 213 192 / 26%); }
+      .hill { position: absolute; bottom: -10%; width: 80%; height: 52%; border-radius: 50%; background: #48594a; }
+      .hill.a { left: -16%; transform: rotate(-13deg); }
+      .hill.b { right: -16%; bottom: -18%; background: #29332e; transform: rotate(13deg); }
+      .shelf { position: absolute; top: 39%; right: max(5%, calc(50% - 280px)); width: clamp(120px, 28vw, 190px); height: 8px; border-radius: 2px; background: linear-gradient(#90705a, #493b34); box-shadow: 0 7px 14px rgb(0 0 0 / 20%); }
+      .books { position: absolute; top: 32%; right: calc(max(5%, calc(50% - 280px)) + 32px); display: flex; height: 7%; align-items: end; gap: 4px; }
+      .books i { width: 8px; height: 100%; border-radius: 2px 2px 0 0; background: #9a5b49; }
+      .books i:nth-child(2) { height: 82%; background: #6d836b; }
+      .books i:nth-child(3) { height: 92%; background: #a88e68; }
+      .plant { position: absolute; top: 29%; right: max(5%, calc(50% - 280px)); width: 34px; height: 76px; }
+      .pot { position: absolute; bottom: 0; left: 25%; width: 50%; height: 27px; border-radius: 2px 2px 8px 8px; background: linear-gradient(90deg, #7b5648, #ae795c, #6b483d); }
+      .leaf { position: absolute; bottom: 20px; width: 17px; height: 42px; border-radius: 100% 0 100% 0; background: linear-gradient(135deg, #92a27a, #3c5546); transform: rotate(-30deg); }
+      .leaf.two { right: 1px; bottom: 25px; height: 48px; border-radius: 0 100% 0 100%; background: linear-gradient(135deg, #a7b27f, #5a7656); transform: rotate(25deg); }
+      .lamp { position: absolute; bottom: 35%; left: max(3%, calc(50% - 290px)); width: 56px; height: 168px; }
+      .lamp-light { position: absolute; inset: -40px; border-radius: 50%; background: radial-gradient(circle, rgb(197 106 50 / 26%), transparent 70%); animation: lamp-breathe 4s ease-in-out infinite; }
+      .lamp-shade { position: absolute; top: 0; left: 8px; width: 42px; height: 46px; border-radius: 50% 50% 7px 7px; background: linear-gradient(#e8c89d, #a27a57); box-shadow: 0 0 26px 8px rgb(197 106 50 / 14%); }
+      .lamp-stem { position: absolute; top: 42px; left: 27px; width: 3px; height: 113px; background: #76604d; }
+      .lamp-base { position: absolute; bottom: 0; left: 11px; width: 34px; height: 8px; border-radius: 50%; background: #76604d; }
+      .dust { position: absolute; width: 3px; aspect-ratio: 1; border-radius: 50%; background: rgb(232 213 192 / 68%); box-shadow: 0 0 8px rgb(232 213 192 / 40%); animation: drift 7s ease-in-out infinite; }
+      .dust.d1 { top: 39%; left: 37%; }
+      .dust.d2 { top: 27%; left: 60%; animation-delay: 2s; }
+      .dust.d3 { top: 48%; left: 72%; animation-delay: 4s; }
+      .floor { position: absolute; right: 0; bottom: 0; left: 0; height: 39%; background: linear-gradient(180deg, transparent 0%, rgb(37 36 41 / 18%) 4%, #2a292e 5%, #1d1c21 46%, #151419 100%); }
+      .floor::before { position: absolute; top: 5%; right: 0; left: 0; height: 2px; content: ""; background: rgb(232 213 192 / 13%); }
+      .rug { position: absolute; bottom: 15%; left: 22%; width: 46%; height: 25%; border: 1px solid rgb(232 213 192 / 9%); border-radius: 50%; background: radial-gradient(ellipse, rgb(197 106 50 / 23%), rgb(197 106 50 / 10%) 56%, transparent 72%); transform: rotate(-5deg); }
+      .cushion { position: absolute; bottom: 20%; left: 11%; width: 20%; height: 9%; border-radius: 46%; background: linear-gradient(160deg, #8b573c, #4d322e); box-shadow: inset 0 2px rgb(232 213 192 / 16%), 0 8px 17px rgb(0 0 0 / 16%); transform: rotate(-8deg); }
+      .cushion::after { position: absolute; inset: 5px 8px; content: ""; border: 1px solid rgb(232 213 192 / 12%); border-radius: 50%; }
+      .bowl { position: absolute; right: 12%; bottom: clamp(12rem, 23vh, 14rem); width: 46px; height: 26px; border: 4px solid rgb(232 213 192 / 66%); border-top-width: 3px; border-radius: 7px 7px 22px 22px; background: rgb(18 17 20 / 68%); box-shadow: 0 7px 12px rgb(0 0 0 / 18%); }
+      .bowl::before { position: absolute; top: -4px; left: -4px; width: 46px; height: 4px; content: ""; border-radius: 99px; background: var(--cream); }
+      .bowl.low::after { position: absolute; top: 6px; right: 5px; left: 5px; height: 10px; content: ""; border-radius: 50%; background: rgb(197 106 50 / 75%); }
+      .pet-sprite { position: absolute; z-index: 4; bottom: calc(max(12rem, 25vh) + env(safe-area-inset-bottom)); left: 50%; width: auto; height: min(30vh, 248px); max-width: 68vw; object-fit: contain; object-position: bottom; filter: drop-shadow(0 10px 10px rgb(0 0 0 / 21%)); transform: translateX(-50%); transform-origin: 50% 100%; transition: filter 200ms ease; touch-action: none; user-select: none; -webkit-user-drag: none; pointer-events: auto; }
+      .pet-sprite.petted { filter: drop-shadow(0 0 18px rgb(197 106 50 / 34%)); }
+      .sleep-z { position: absolute; z-index: 5; bottom: 44%; left: 29%; color: var(--cream); font: italic 26px Georgia, serif; opacity: 0; pointer-events: none; }
+      .sleeping .sleep-z { opacity: .75; animation: z-rise 2.4s ease-out infinite; }
+      .sleeping .sleep-z:nth-child(2) { margin-left: 18px; animation-delay: .55s; }
+      .sleeping .sleep-z:nth-child(3) { margin-left: 36px; animation-delay: 1.1s; }
+      .heart { position: absolute; z-index: 9; width: 15px; height: 15px; pointer-events: none; animation: heart-float 850ms ease-out forwards; }
+      .heart::before { position: absolute; inset: 0; content: "♥"; color: #d98570; font-size: 16px; text-shadow: 0 1px 8px rgb(217 133 112 / 45%); }
+      .laser { position: absolute; z-index: 8; display: grid; width: 48px; height: 48px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; transform: translate(-50%, -50%); pointer-events: auto; }
+      .laser-dot { width: 14px; height: 14px; border-radius: 50%; background: #ff483c; box-shadow: 0 0 12px 5px rgb(255 72 60 / 56%), 0 0 34px 12px rgb(255 72 60 / 27%); animation: laser-pulse 700ms ease-in-out infinite; }
+
+      .interface { position: relative; z-index: 10; display: flex; width: min(100%, 620px); min-height: 100svh; flex-direction: column; margin-inline: auto; padding: max(12px, env(safe-area-inset-top)) 12px max(8px, env(safe-area-inset-bottom)); pointer-events: none; }
+      .topbar { display: flex; min-height: 48px; align-items: center; justify-content: space-between; gap: 10px; }
+      .brand-chip, .coin-chip, .icon-button { display: inline-flex; min-height: 42px; align-items: center; border: 1px solid var(--line); background: rgb(28 27 32 / 76%); box-shadow: 0 8px 22px rgb(0 0 0 / 12%); backdrop-filter: blur(14px); }
+      .brand-chip { gap: 9px; padding: 0 14px; border-radius: 999px; color: var(--cream); font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+      .brand-mark { display: grid; width: 24px; height: 24px; place-items: center; border-radius: 50%; background: rgb(197 106 50 / 18%); color: #e5a273; }
+      .top-actions { display: flex; align-items: center; gap: 8px; pointer-events: auto; }
+      .coin-chip { gap: 7px; padding: 0 12px; border-radius: 999px; color: var(--cream); font-size: 12px; font-weight: 700; }
+      .coin-icon { display: grid; width: 19px; height: 19px; place-items: center; border: 1px solid rgb(232 213 192 / 38%); border-radius: 50%; color: #e4b26f; font-family: Georgia, serif; font-size: 12px; }
+      .icon-button { width: 42px; justify-content: center; padding: 0; border-radius: 50%; color: var(--cream); transition: background 150ms ease, transform 150ms ease; }
+      .icon-button:hover { background: #36333a; transform: translateY(-1px); }
+      .speech { width: fit-content; max-width: min(82%, 360px); min-height: 42px; margin: 14px auto 0; padding: 11px 17px; border: 1px solid rgb(232 213 192 / 15%); border-radius: 18px 18px 18px 5px; background: rgb(28 27 32 / 79%); color: #e8ded1; font-family: Georgia, "Times New Roman", serif; font-size: 14px; line-height: 1.35; text-align: center; box-shadow: 0 12px 32px rgb(0 0 0 / 17%); backdrop-filter: blur(12px); animation: rise-in 350ms ease both; }
+      .spacer { flex: 1 1 auto; min-height: 90px; }
+      .play-hud { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 12px; pointer-events: auto; }
+      .play-pill { padding: 9px 14px; border: 1px solid var(--line); border-radius: 999px; background: rgb(28 27 32 / 88%); color: var(--cream); font-size: 12px; box-shadow: 0 8px 22px rgb(0 0 0 / 16%); backdrop-filter: blur(12px); }
+      .lower-ui { display: grid; gap: 10px; pointer-events: auto; }
+      .needs-panel { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; padding: 8px; border: 1px solid var(--line); border-radius: 22px; background: rgb(28 27 32 / 88%); box-shadow: var(--shadow); backdrop-filter: blur(18px); }
+      .need { min-width: 0; padding: 4px 3px 2px; text-align: center; }
+      .need-head { display: flex; align-items: center; justify-content: center; gap: 4px; color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: .04em; }
+      .need-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--good); box-shadow: 0 0 8px color-mix(in srgb, var(--good) 45%, transparent); }
+      .need[data-tone="warn"] .need-dot { background: var(--warn); }
+      .need[data-tone="bad"] .need-dot { background: var(--bad); }
+      .need-value { margin-top: 5px; color: var(--text); font-size: 10px; font-variant-numeric: tabular-nums; }
+      .meter { height: 4px; margin-top: 6px; overflow: hidden; border-radius: 99px; background: rgb(243 236 227 / 9%); }
+      .meter-fill { height: 100%; width: 50%; border-radius: inherit; background: var(--good); transition: width 450ms ease, background 250ms ease; }
+      .actions { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; padding: 6px; border: 1px solid var(--line); border-radius: 24px; background: rgb(28 27 32 / 94%); box-shadow: var(--shadow); backdrop-filter: blur(18px); }
+      .action { display: flex; min-width: 0; min-height: 64px; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 6px 2px; border: 0; border-radius: 17px; background: transparent; color: #d8cfc4; transition: background 150ms ease, color 150ms ease, transform 150ms ease; }
+      .action:hover { background: rgb(232 213 192 / 8%); color: var(--cream); transform: translateY(-1px); }
+      .action:active { transform: scale(.96); }
+      .action span { font-size: 10px; font-weight: 600; }
+      .action svg { width: 21px; height: 21px; stroke: currentColor; fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
+      .action:disabled { opacity: .38; cursor: not-allowed; }
+      .dayline { display: flex; justify-content: center; margin-top: 2px; color: rgb(232 213 192 / 55%); font-size: 9px; letter-spacing: .13em; text-transform: uppercase; }
+      .play-controls { display: flex; justify-content: center; padding-bottom: 8px; pointer-events: auto; }
+      .secondary-button { min-height: 44px; padding: 0 18px; border: 1px solid var(--line); border-radius: 999px; background: rgb(28 27 32 / 88%); color: var(--cream); font-size: 12px; font-weight: 600; }
+
+      .scrim { position: fixed; z-index: 30; inset: 0; display: flex; align-items: end; justify-content: center; padding-top: 24px; background: rgb(9 8 10 / 57%); backdrop-filter: blur(4px); }
+      .sheet { width: min(100%, 620px); max-height: min(82svh, 700px); overflow: auto; padding: 12px 18px max(18px, env(safe-area-inset-bottom)); border: 1px solid var(--line); border-bottom: 0; border-radius: 30px 30px 0 0; background: #1c1b20; box-shadow: 0 -18px 70px rgb(0 0 0 / 34%); animation: sheet-in 270ms cubic-bezier(.2,.8,.2,1) both; }
+      .sheet-handle { width: 38px; height: 4px; margin: 0 auto 14px; border-radius: 99px; background: rgb(232 213 192 / 22%); }
+      .sheet-top { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
+      .sheet h2 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 27px; font-weight: 400; letter-spacing: -.035em; }
+      .sheet-copy { margin: 5px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+      .close-button { display: grid; width: 38px; height: 38px; flex: 0 0 auto; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: #28262c; color: var(--cream); }
+      .food-list { display: grid; gap: 8px; margin-top: 18px; }
+      .food-option { display: grid; grid-template-columns: 42px minmax(0,1fr) auto; min-height: 68px; align-items: center; gap: 11px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 18px; background: #242329; text-align: left; transition: background 140ms ease, border-color 140ms ease; }
+      .food-option:hover { border-color: rgb(232 213 192 / 27%); background: #2d2b32; }
+      .food-symbol { display: grid; width: 40px; height: 40px; place-items: center; border: 1px solid rgb(232 213 192 / 12%); border-radius: 14px; background: rgb(197 106 50 / 12%); color: #e1a173; }
+      .food-symbol svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.65; }
+      .food-name { color: var(--text); font-size: 13px; font-weight: 700; }
+      .food-desc { margin-top: 3px; color: var(--muted); font-size: 10px; line-height: 1.35; }
+      .food-price { color: #e7bd82; font-size: 11px; font-weight: 700; white-space: nowrap; }
+      .section-label { margin: 20px 0 8px; color: var(--quiet); font-size: 10px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
+      .bond-card, .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 14px; border: 1px solid var(--line); border-radius: 17px; background: #242329; }
+      .bond-card strong { display: block; font-family: Georgia, "Times New Roman", serif; font-size: 18px; font-weight: 400; }
+      .bond-card small, .setting-row small { display: block; margin-top: 3px; color: var(--muted); font-size: 10px; }
+      .bond-value { color: #dfaa71; font-size: 12px; font-weight: 700; }
+      .toggle { width: 46px; height: 27px; padding: 3px; border: 1px solid var(--line); border-radius: 99px; background: #121114; transition: background 160ms ease; }
+      .toggle::after { display: block; width: 19px; height: 19px; content: ""; border-radius: 50%; background: #e8d5c0; transition: transform 160ms ease; }
+      .toggle[aria-checked="true"] { background: var(--accent); }
+      .toggle[aria-checked="true"]::after { transform: translateX(19px); }
+      .log { display: grid; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+      .log-entry { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 7px 4px; color: #e8ded1; font-size: 12px; }
+      .log-entry time { flex: 0 0 auto; color: var(--quiet); font-size: 10px; font-variant-numeric: tabular-nums; }
+      .empty-log { padding: 12px 4px; color: var(--muted); font-size: 12px; }
+      .sheet-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 18px; }
+      .sheet-button { min-height: 46px; border: 1px solid var(--line); border-radius: 14px; background: #29272d; color: var(--cream); font-size: 12px; font-weight: 650; }
+      .sheet-button.danger { color: #ed9b8b; }
+      .sheet-button.primary { border-color: transparent; background: var(--cream); color: #241b17; }
+      .confirm-copy { margin: 12px 0 0; color: #eadfd3; font-size: 13px; line-height: 1.5; }
+      .toast { position: fixed; z-index: 50; right: 16px; bottom: max(150px, calc(env(safe-area-inset-bottom) + 120px)); left: 16px; width: fit-content; max-width: calc(100% - 32px); margin-inline: auto; padding: 11px 16px; border: 1px solid rgb(232 213 192 / 18%); border-radius: 999px; background: #28262c; color: var(--cream); font-size: 12px; box-shadow: var(--shadow); animation: rise-in 180ms ease both; }
+      .alpha-mark { position: fixed; z-index: 12; top: max(70px, calc(env(safe-area-inset-top) + 70px)); left: 50%; color: rgb(232 213 192 / 31%); font-size: 8px; letter-spacing: .2em; text-transform: uppercase; transform: translateX(-50%); pointer-events: none; }
+
+      @keyframes twinkle { 0%,100% { opacity: .45; } 50% { opacity: 1; } }
+      @keyframes lamp-breathe { 0%,100% { opacity: .68; } 50% { opacity: 1; } }
+      @keyframes drift { 0%,100% { opacity: .2; transform: translate(0,5px); } 50% { opacity: .72; transform: translate(7px,-9px); } }
+      @keyframes heart-float { 0% { opacity: 0; transform: translate(-50%,3px) scale(.55); } 18% { opacity: 1; transform: translate(-50%,-8px) scale(1); } 100% { opacity: 0; transform: translate(-50%,-58px) scale(.88); } }
+      @keyframes laser-pulse { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.22); opacity: .82; } }
+      @keyframes z-rise { 0% { opacity: 0; transform: translateY(7px); } 24% { opacity: .85; } 100% { opacity: 0; transform: translate(9px,-26px); } }
+      @keyframes rise-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+      @keyframes sheet-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+      @keyframes nuzzle { 0%,100% { transform: translateX(-50%) scaleX(var(--face,1)) scale(1); } 45% { transform: translateX(-50%) scaleX(var(--face,1)) scale(1.045); } }
+      .pet-sprite.petting { animation: nuzzle 720ms ease-in-out infinite; }
+      @media (min-width: 760px) {
+        .interface { padding-inline: 20px; }
+        .speech { margin-top: 18px; }
+        .needs-panel { gap: 12px; padding: 10px 14px; }
+        .need-head { font-size: 10px; }
+        .need-value { font-size: 11px; }
+        .actions { gap: 8px; padding: 8px; }
+        .action { min-height: 70px; }
+      }
+      @media (max-width: 360px) {
+        .interface { padding-inline: 8px; }
+        .brand-chip { padding-inline: 10px; font-size: 10px; }
+        .needs-panel { gap: 2px; padding: 7px 4px; }
+        .need-head { gap: 3px; font-size: 8px; }
+        .actions { gap: 2px; padding: 4px; }
+        .action span { font-size: 9px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <section id="titleScreen" class="screen title-screen" aria-label="Inicio de Mandy">
+      <img class="title-photo" src="./assets/mandy.jpg" alt="Mandy descansando" />
+      <div class="title-card">
+        <p class="eyebrow">Ella vive aquí</p>
+        <h1>Mandy</h1>
+        <p class="title-copy">Camina, caza y come. Tócala, síguele el humor y construye con ella una pequeña historia. El ronroneo se gana despacio.</p>
+        <button id="enterButton" class="primary-button" type="button">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          <span id="enterLabel">Entrar a su casa</span>
+        </button>
+        <p class="title-foot">The Beloved · Alpha 0.1</p>
+      </div>
+    </section>
+
+    <main id="gameScreen" class="screen game-screen hidden" aria-label="Casa de Mandy">
+      <div id="room" class="room">
+        <div class="window"><div class="window-sky"><i class="moon"></i><i class="star one"></i><i class="star two"></i><i class="window-land"></i></div><i class="window-bar-v"></i><i class="window-bar-h"></i><i class="window-sill"></i><i class="curtain left"></i><i class="curtain right"></i></div>
+        <div class="wall-art"><div class="painting"><i class="painting-moon"></i><i class="hill a"></i><i class="hill b"></i></div></div>
+        <div class="shelf"></div><div class="books"><i></i><i></i><i></i></div><div class="plant"><i class="leaf"></i><i class="leaf two"></i><i class="pot"></i></div>
+        <div class="lamp"><i class="lamp-light"></i><i class="lamp-shade"></i><i class="lamp-stem"></i><i class="lamp-base"></i></div>
+        <i class="dust d1"></i><i class="dust d2"></i><i class="dust d3"></i>
+        <div class="floor"></div><div class="rug"></div><div class="cushion"></div><div id="bowl" class="bowl"></div>
+        <img id="petSprite" class="pet-sprite" src="./assets/avatar/sit/00.webp" alt="Mandy, tu gata virtual" draggable="false" />
+        <span class="sleep-z">z</span><span class="sleep-z">z</span><span class="sleep-z">z</span>
+        <button id="laserTarget" class="laser hidden" type="button" aria-label="Ayudar a Mandy a atrapar el punto"><span class="laser-dot"></span></button>
+        <div id="hearts" aria-hidden="true"></div>
+      </div>
+
+      <div class="interface">
+        <header class="topbar">
+          <div class="brand-chip"><span class="brand-mark"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10 6.5 4l5.5 4 5.5-4L20 10v7a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3zM9 14h.01M15 14h.01M9 17c1.8 1.5 4.2 1.5 6 0" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" /></svg></span> La casa de Mandy</div>
+          <div class="top-actions">
+            <div class="coin-chip" aria-label="Monedas"><span class="coin-icon">✦</span><span id="coinCount">18</span></div>
+            <button id="settingsButton" class="icon-button" type="button" aria-label="Abrir la casa y el diario"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 1 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 1 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 1 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          </div>
+        </header>
+        <div id="speech" class="speech" role="status" aria-live="polite">Te estaba esperando.</div>
+        <div class="alpha-mark">The Beloved · Alpha 0.1</div>
+        <div class="spacer"></div>
+        <div id="playHud" class="play-hud hidden"><span id="roundLabel" class="play-pill">Ronda 1 / 10</span><span id="hitLabel" class="play-pill">0 capturas</span></div>
+        <div id="lowerUi" class="lower-ui">
+          <section id="needsPanel" class="needs-panel" aria-label="Necesidades de Mandy">
+            <div class="need" data-need="hunger"><div class="need-head"><i class="need-dot"></i>Hambre</div><div class="need-value"><span id="hungerValue">58</span>%</div><div class="meter"><div id="hungerBar" class="meter-fill"></div></div></div>
+            <div class="need" data-need="mood"><div class="need-head"><i class="need-dot"></i>Ánimo</div><div class="need-value"><span id="moodValue">72</span>%</div><div class="meter"><div id="moodBar" class="meter-fill"></div></div></div>
+            <div class="need" data-need="energy"><div class="need-head"><i class="need-dot"></i>Energía</div><div class="need-value"><span id="energyValue">78</span>%</div><div class="meter"><div id="energyBar" class="meter-fill"></div></div></div>
+            <div class="need" data-need="hygiene"><div class="need-head"><i class="need-dot"></i>Pelaje</div><div class="need-value"><span id="hygieneValue">86</span>%</div><div class="meter"><div id="hygieneBar" class="meter-fill"></div></div></div>
+          </section>
+          <nav class="actions" aria-label="Cuidar a Mandy">
+            <button class="action" type="button" data-action="feed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12c2.2-4.7 7.2-7 13-6l5 1-1.4 4.4a8 8 0 0 1-7.4 5.5H8a5 5 0 0 1-5-4.9Z"/><path d="M8 16.5 6.7 20M13 17l.3 3M17.5 15.5 19 19M16 8l.1.1"/></svg><span>Comer</span></button>
+            <button class="action" type="button" data-action="play"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/><path d="m17.7 6.3 2.8-2.8M18 6l2 2"/></svg><span>Jugar</span></button>
+            <button class="action" type="button" data-action="pet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11V5a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v6-3a1.5 1.5 0 0 1 3 0v7c0 4-2.5 6-6.3 6h-1.4c-2.1 0-3.7-.9-5-2.6l-3-3.7A1.6 1.6 0 0 1 7.8 13l2 2"/></svg><span>Mimar</span></button>
+            <button class="action" type="button" data-action="groom"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M5 19l9-9M11 3l10 10M3 11l10 10M7 7l10 10"/><path d="m4 4 2 2M18 18l2 2"/></svg><span>Cepillar</span></button>
+            <button id="sleepButton" class="action" type="button" data-action="sleep"><svg id="sleepIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8 8 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2Z"/><path d="M16.5 3v4M14.5 5h4"/></svg><span id="sleepLabel">Dormir</span></button>
+          </nav>
+          <div class="dayline"><span id="dayLabel">Día 1</span><span>&nbsp; · &nbsp;</span><span id="bondLabel">Curiosa</span></div>
+        </div>
+        <div id="playControls" class="play-controls hidden"><button id="finishPlay" class="secondary-button" type="button">Terminar juego</button></div>
+      </div>
+    </main>
+
+    <div id="overlay" class="scrim hidden" role="presentation"><section id="sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></section></div>
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <script>
+      (() => {
+        "use strict";
+        const SAVE_KEY = "the-beloved.mandy.alpha.1";
+        const MAX_BOND = 1000;
+        const MAX_OFFLINE = 8 * 3600;
+        const WAKE_AT = 99;
+        const rates = {
+          awake: { hunger: 100 / (18 * 3600), mood: 100 / (24 * 3600), energy: 100 / (22 * 3600), hygiene: 100 / (30 * 3600) },
+          sleep: { hunger: 100 / (30 * 3600), mood: 100 / (40 * 3600), energy: -(100 / (4 * 3600)), hygiene: 100 / (36 * 3600) },
+        };
+        const food = [
+          { id: "salmon", name: "Salmón", description: "Lo único que reconoce como cena.", cost: 8, icon: "fish", hunger: 42, mood: 14, energy: 6, hygiene: -4 },
+          { id: "kibble", name: "Croquetas", description: "Aceptable. Con reservas.", cost: 4, icon: "bowl", hunger: 28, mood: 4, energy: 2, hygiene: 0 },
+          { id: "treat", name: "Premio", description: "No es comida. Es política.", cost: 6, icon: "spark", hunger: 10, mood: 24, energy: 4, hygiene: 0 },
+          { id: "catmilk", name: "Leche para gatos", description: "Un premio especial, en porción pequeña.", cost: 3, icon: "drop", hunger: 12, mood: 10, energy: 8, hygiene: 0 },
+        ];
+        const phrases = {
+          idle: ["Te observo. Es un honor, más o menos.", "Tengo planes. Involucran esa silla.", "Estoy de buen humor. No te acostumbres.", "El sol se movió. Reorganiza el universo."],
+          hungry: ["Mi plato tiene una opinión sobre ti.", "Mrrr. Esto no es una sugerencia.", "El salmón se perdió. Encuéntralo."],
+          tired: ["Cinco minutos más y me vuelvo leyenda.", "El sofá me reclama. Yo también.", "No es pereza. Es criterio."],
+          sad: ["Te estaba esperando. Con paciencia. Finita.", "Un poco de atención no te va a matar.", "Estoy aquí. Todavía."],
+          bliss: ["Sabes cómo tratar a una reina.", "Purrrr. Sigue.", "Quédate. La casa queda mejor con testigo."],
+          pet: ["Eso. Justo ahí.", "Más a la izquierda. Mejor.", "No soy un perro. Pero sigue."],
+          groom: ["Así se habla.", "Vuelvo a ser yo.", "Mi cuello te lo agradece. Yo también."],
+          play: ["El puntero no se esconde de mí.", "Gané. Como siempre.", "Otra ronda cuando recupere la dignidad."],
+        };
+        const clips = {
+          sit: { dir: "sit", count: 24, fps: 12, mode: "pingpong", height: "min(30vh, 248px)" },
+          walk: { dir: "walk", count: 16, fps: 14, mode: "wrap", height: "min(20vh, 168px)" },
+          sleep: { dir: "sleep", count: 24, fps: 8, mode: "pingpong", height: "min(16vh, 140px)" },
+          eat: { dir: "eat", count: 6, fps: 10, mode: "pingpong", height: "min(26vh, 210px)" },
+          play: { dir: "play", count: 16, fps: 14, mode: "wrap", height: "min(20vh, 168px)" },
+          happy: { file: "happy.webp", count: 1, fps: 1, mode: "wrap", height: "min(30vh, 248px)" },
+          blink: { file: "blink.webp", count: 1, fps: 1, mode: "wrap", height: "min(30vh, 248px)" },
+        };
+        const initialState = () => ({
+          started: false, bornAt: 0, lastTickAt: 0,
+          needs: { hunger: 58, mood: 72, energy: 78, hygiene: 86 },
+          bond: 120, coins: 18, sleeping: false, sound: true, log: [],
+        });
+        let state = initialState();
+        let view = { screen: "title", overlay: "none", position: 50, target: 50, facing: 1, anim: "sit", frame: 0, frameClock: 0, lastFrame: 0, lastNeedsTick: Date.now(), nextPhrase: Date.now() + 14000, actingUntil: 0, petting: false, lastPetReward: 0, overlayFocus: null, lastSound: 0 };
+        let game = { active: false, round: 0, hits: 0, timer: 0, pos: null, toastTimer: 0, saveTimer: 0 };
+        const $ = (id) => document.getElementById(id);
+        const titleScreen = $("titleScreen"), gameScreen = $("gameScreen"), petSprite = $("petSprite"), room = $("room");
+        const overlay = $("overlay"), sheet = $("sheet"), toast = $("toast"), laser = $("laserTarget");
+        const number = (value) => Math.round(Math.max(0, Math.min(100, value)));
+        const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+        const pick = (list) => list[Math.floor(Math.random() * list.length)];
+        const asset = (clip, index = 0) => {
+          const cfg = clips[clip];
+          if (cfg.file) return `./assets/avatar/${cfg.file}`;
+          return `./assets/avatar/${cfg.dir}/${String(index).padStart(2, "0")}.webp`;
+        };
+        const readSave = () => {
+          try {
+            const raw = localStorage.getItem(SAVE_KEY);
+            if (!raw) return null;
+            const saved = JSON.parse(raw);
+            if (!saved || typeof saved !== "object" || !saved.needs) return null;
+            return { ...initialState(), ...saved, needs: { ...initialState().needs, ...saved.needs }, log: Array.isArray(saved.log) ? saved.log.slice(-12) : [] };
+          } catch { return null; }
+        };
+        const persist = () => {
+          if (!state.started) return;
+          state.lastTickAt = Date.now();
+          try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch { /* La partida sigue viva en memoria si el navegador bloquea el guardado. */ }
+        };
+        const queueSave = () => {
+          window.clearTimeout(game.saveTimer);
+          game.saveTimer = window.setTimeout(persist, 900);
+        };
+        const advanceNeeds = (needs, sleeping, seconds) => {
+          let elapsed = clamp(Number.isFinite(seconds) ? seconds : 0, 0, MAX_OFFLINE);
+          const apply = (input, set, time) => ({
+            hunger: clamp(input.hunger - set.hunger * time, 0, 100),
+            mood: clamp(input.mood - set.mood * time, 0, 100),
+            energy: clamp(input.energy - set.energy * time, 0, 100),
+            hygiene: clamp(input.hygiene - set.hygiene * time, 0, 100),
+          });
+          if (!sleeping || elapsed === 0) return { needs: apply(needs, rates.awake, elapsed), sleeping };
+          const toWake = Math.max(0, (WAKE_AT - needs.energy) / -rates.sleep.energy);
+          if (toWake > elapsed) return { needs: apply(needs, rates.sleep, elapsed), sleeping: true };
+          const rested = apply(needs, rates.sleep, toWake);
+          rested.energy = WAKE_AT;
+          return { needs: apply(rested, rates.awake, elapsed - toWake), sleeping: false };
+        };
+        const bondTitle = (bond) => bond >= 700 ? "Familia" : bond >= 420 ? "Compañera" : bond >= 220 ? "Cariñosa" : bond >= 90 ? "Curiosa" : "Distante";
+        const dayCount = () => state.bornAt ? Math.floor((Date.now() - state.bornAt) / 86400000) + 1 : 1;
+        const addLog = (kind, detail) => {
+          state.log.push({ at: Date.now(), kind, detail });
+          state.log = state.log.slice(-12);
+        };
+        const speak = (text) => { $("speech").textContent = text; view.nextPhrase = Date.now() + 14000; };
+        const showToast = (message) => {
+          toast.textContent = message;
+          toast.classList.remove("hidden");
+          window.clearTimeout(game.toastTimer);
+          game.toastTimer = window.setTimeout(() => toast.classList.add("hidden"), 1900);
+        };
+        const saveAndRender = () => { queueSave(); renderHud(); };
+        const needTone = (value) => value < 18 ? "bad" : value < 36 ? "warn" : "good";
+        const renderNeed = (key, label) => {
+          const value = number(state.needs[key]);
+          $(`${key}Value`).textContent = value;
+          const bar = $(`${key}Bar`);
+          bar.style.width = `${value}%`;
+          bar.style.background = value < 18 ? "var(--bad)" : value < 36 ? "var(--warn)" : "var(--good)";
+          bar.closest(".need").dataset.tone = needTone(value);
+          bar.setAttribute("role", "progressbar");
+          bar.setAttribute("aria-label", label);
+          bar.setAttribute("aria-valuemin", "0");
+          bar.setAttribute("aria-valuemax", "100");
+          bar.setAttribute("aria-valuenow", String(value));
+        };
+        const renderHud = () => {
+          renderNeed("hunger", "Hambre"); renderNeed("mood", "Ánimo"); renderNeed("energy", "Energía"); renderNeed("hygiene", "Pelaje");
+          $("coinCount").textContent = state.coins;
+          $("dayLabel").textContent = `Día ${dayCount()}`;
+          $("bondLabel").textContent = bondTitle(state.bond);
+          $("bowl").classList.toggle("low", state.needs.hunger < 40);
+          $("sleepLabel").textContent = state.sleeping ? "Despertar" : "Dormir";
+          $("sleepIcon").innerHTML = state.sleeping
+            ? '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
+            : '<path d="M20.5 14.2A8 8 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2Z"/><path d="M16.5 3v4M14.5 5h4"/>';
+          room.classList.toggle("sleeping", state.sleeping);
+          document.querySelector('[data-action="play"]').disabled = state.needs.energy < 16;
+        };
+        const setAnimation = (next) => {
+          if (!clips[next] || view.anim === next) return;
+          view.anim = next; view.frame = 0; view.frameClock = 0;
+          petSprite.style.height = clips[next].height;
+          petSprite.src = asset(next, 0);
+        };
+        const closeOverlay = () => {
+          overlay.classList.add("hidden");
+          overlay.setAttribute("aria-hidden", "true");
+          view.overlayFocus?.focus?.();
+          view.overlayFocus = null;
+          view.screen = "game";
+        };
+        const openOverlay = (type) => {
+          if (game.active && type !== "settings") return;
+          view.overlayFocus = document.activeElement;
+          view.screen = type;
+          overlay.classList.remove("hidden");
+          overlay.setAttribute("aria-hidden", "false");
+          if (type === "food") renderFoodSheet(); else renderSettingsSheet(type === "reset");
+          sheet.querySelector("button")?.focus();
+        };
+        const iconForFood = (icon) => {
+          const icons = {
+            fish: '<path d="M3 12c2.3-4.7 7.3-7 13-6l5 1-1.4 4.4a8 8 0 0 1-7.4 5.5H8a5 5 0 0 1-5-4.9Z"/><path d="M8 16.5 6.7 20m6.3-3 .3 3m4.2-4.5 1.5 3.5M16 8h.01"/>',
+            bowl: '<path d="M4 11h16l-1.4 6.2A3 3 0 0 1 15.7 20H8.3a3 3 0 0 1-2.9-2.8L4 11Z"/><path d="M3 8c2 1.3 4 1.3 6 0s4-1.3 6 0 4 1.3 6 0M7 4v2m5-3v2m5-1v2"/>',
+            spark: '<path d="m12 3 1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3Z"/><path d="m19 16 .8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z"/>',
+            drop: '<path d="M12 3s6 6.3 6 11a6 6 0 0 1-12 0c0-4.7 6-11 6-11Z"/><path d="M9 15a3 3 0 0 0 3 3"/>',
+          };
+          return `<svg viewBox="0 0 24 24" aria-hidden="true">${icons[icon]}</svg>`;
+        };
+        const renderFoodSheet = () => {
+          sheet.innerHTML = `<div class="sheet-handle"></div><div class="sheet-top"><div><h2 id="sheetTitle">¿Qué se sirve?</h2><p class="sheet-copy">Elige algo rico. Cada comida cuesta unas monedas.</p></div><button class="close-button" type="button" data-close aria-label="Cerrar">×</button></div><div class="food-list">${food.map((item) => `<button class="food-option" type="button" data-food="${item.id}" ${state.coins < item.cost ? "disabled" : ""}><span class="food-symbol">${iconForFood(item.icon)}</span><span><span class="food-name">${item.name}</span><span class="food-desc">${item.description}</span></span><span class="food-price">✦ ${item.cost}</span></button>`).join("")}</div><p class="section-label">Una casa con historia</p><div class="bond-card"><div><strong>${bondTitle(state.bond)}</strong><small>La confianza crece con tiempo y cuidado.</small></div><span class="bond-value">${state.bond} / ${MAX_BOND}</span></div>`;
+          sheet.querySelectorAll("[data-food]").forEach((button) => button.addEventListener("click", () => feed(button.dataset.food)));
+          sheet.querySelector("[data-close]").addEventListener("click", closeOverlay);
+        };
+        const renderSettingsSheet = (confirmReset = false) => {
+          const entries = [...state.log].reverse().map((event) => `<li class="log-entry"><span>${escapeHtml(event.detail)}</span><time>${new Date(event.at).toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" })}</time></li>`).join("");
+          sheet.innerHTML = `<div class="sheet-handle"></div><div class="sheet-top"><div><h2 id="sheetTitle">La casa</h2><p class="sheet-copy">Día ${dayCount()} · ${bondTitle(state.bond)} · Alpha 0.1</p></div><button class="close-button" type="button" data-close aria-label="Cerrar">×</button></div><div class="setting-row" style="margin-top:18px"><div><strong style="font-size:13px">Sonido</strong><small>Toques y ronroneos suaves</small></div><button id="soundToggle" class="toggle" type="button" role="switch" aria-label="Sonido" aria-checked="${state.sound}"></button></div><p class="section-label">Diario de Mandy</p><ul class="log">${entries || '<li class="empty-log">Aún no hay historia. Empieza a cuidarla.</li>'}</ul>${confirmReset ? `<p class="confirm-copy">Mandy olvidará esta historia y volverá al primer día.</p><div class="sheet-actions"><button class="sheet-button" type="button" data-cancel-reset>Conservar la historia</button><button class="sheet-button danger" type="button" data-confirm-reset>Empezar de nuevo</button></div>` : `<p class="section-label">Opciones</p><div class="sheet-actions"><button class="sheet-button" type="button" data-fullscreen>Ver en pantalla completa</button><button class="sheet-button danger" type="button" data-reset>Reiniciar historia</button></div>`}<p class="sheet-copy" style="margin-top:14px">La partida se guarda en este navegador. Para conservarla, evita borrar sus datos de sitio.</p>`;
+          sheet.querySelector("[data-close]").addEventListener("click", closeOverlay);
+          sheet.querySelector("#soundToggle").addEventListener("click", (event) => { state.sound = !state.sound; event.currentTarget.setAttribute("aria-checked", String(state.sound)); persist(); if (state.sound) playTone("tap"); });
+          sheet.querySelector("[data-fullscreen]")?.addEventListener("click", async () => { try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen(); else await document.exitFullscreen(); } catch { showToast("La pantalla completa no está disponible."); } });
+          sheet.querySelector("[data-reset]")?.addEventListener("click", () => renderSettingsSheet(true));
+          sheet.querySelector("[data-cancel-reset]")?.addEventListener("click", () => renderSettingsSheet(false));
+          sheet.querySelector("[data-confirm-reset]")?.addEventListener("click", resetGame);
+        };
+        const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+        const pushHeart = (x, y) => {
+          const heart = document.createElement("span");
+          heart.className = "heart";
+          heart.style.left = `${x}px`; heart.style.top = `${y}px`;
+          $("hearts").appendChild(heart);
+          window.setTimeout(() => heart.remove(), 900);
+        };
+        const soundContext = () => {
+          if (!state.sound) return null;
+          try { return soundContext.ctx || (soundContext.ctx = new (window.AudioContext || window.webkitAudioContext)()); } catch { return null; }
+        };
+        const playTone = (kind) => {
+          const now = Date.now();
+          if (now - view.lastSound < 110 || !state.sound) return;
+          view.lastSound = now;
+          const audio = soundContext();
+          if (!audio) return;
+          if (audio.state === "suspended") audio.resume();
+          const osc = audio.createOscillator(); const gain = audio.createGain();
+          osc.type = kind === "purr" ? "sine" : "triangle";
+          osc.frequency.value = kind === "purr" ? 68 + Math.random() * 14 : kind === "eat" ? 440 : 620;
+          gain.gain.setValueAtTime(kind === "purr" ? .018 : .028, audio.currentTime);
+          gain.gain.exponentialRampToValueAtTime(.001, audio.currentTime + (kind === "purr" ? .3 : .08));
+          osc.connect(gain); gain.connect(audio.destination); osc.start(); osc.stop(audio.currentTime + (kind === "purr" ? .31 : .09));
+        };
+        const feed = (id) => {
+          const item = food.find((entry) => entry.id === id);
+          if (!item || state.coins < item.cost) { showToast("A Mandy se le acabaron las monedas."); return; }
+          closeOverlay();
+          state.coins -= item.cost;
+          for (const key of Object.keys(state.needs)) state.needs[key] = clamp(state.needs[key] + item[key], 0, 100);
+          state.bond = clamp(state.bond + 10, 0, MAX_BOND); state.sleeping = false;
+          view.target = 78; view.actingUntil = Date.now() + 5200; setAnimation("eat");
+          addLog("feed", item.name);
+          const fed = { salmon: ["Por fin. Civilización.", "Salmón. No lo olvides mañana."], kibble: ["Croquetas. Qué original.", "Lo tomaré como un avance."], treat: ["Soborno aceptado.", "Bien jugado."], catmilk: ["Tibio. Perfecto.", "Mmm. Sigue con eso."] };
+          speak(pick(fed[id])); playTone("eat"); saveAndRender();
+        };
+        const beginPlay = () => {
+          if (state.needs.energy < 16) { speak("Más tarde. Ahora, el sofá."); showToast("Mandy necesita recuperar energía."); return; }
+          closeOverlay(); state.sleeping = false; game.active = true; game.round = 0; game.hits = 0; game.timer = 0; game.pos = null;
+          $("lowerUi").classList.add("hidden"); $("playHud").classList.remove("hidden"); $("playControls").classList.remove("hidden");
+          setAnimation("play"); nextRound(); renderHud(); playTone("tap");
+        };
+        const nextRound = () => {
+          game.round += 1;
+          if (game.round > 10) { finishPlay(); return; }
+          game.pos = { x: 17 + Math.random() * 66, y: 56 + Math.random() * 15 };
+          game.timer = Date.now() + (state.needs.hunger < 24 ? 1650 : 1320);
+          laser.style.left = `${game.pos.x}%`; laser.style.top = `${game.pos.y}%`; laser.classList.remove("hidden");
+          $("roundLabel").textContent = `Ronda ${game.round} / 10`; $("hitLabel").textContent = `${game.hits} capturas`;
+          view.target = game.pos.x;
+        };
+        const catchLaser = () => {
+          if (!game.active) return;
+          game.hits += 1; $("hitLabel").textContent = `${game.hits} capturas`; playTone("tap"); nextRound();
+        };
+        const finishPlay = () => {
+          if (!game.active) return;
+          game.active = false; laser.classList.add("hidden");
+          $("playHud").classList.add("hidden"); $("playControls").classList.add("hidden"); $("lowerUi").classList.remove("hidden");
+          const hits = game.hits;
+          state.coins += 2 + hits * 2;
+          state.bond = clamp(state.bond + 8 + hits * 3, 0, MAX_BOND);
+          state.needs.hunger = clamp(state.needs.hunger - hits * 1.2, 0, 100);
+          state.needs.mood = clamp(state.needs.mood + hits * 5, 0, 100);
+          state.needs.energy = clamp(state.needs.energy - (8 + hits * 2), 0, 100);
+          state.needs.hygiene = clamp(state.needs.hygiene - 3, 0, 100);
+          view.target = 50; view.actingUntil = Date.now() + 1700; setAnimation("happy");
+          addLog("play", `${hits}/10 capturas`); speak(hits ? pick(phrases.play) : "El puntero ganó. Inaceptable."); saveAndRender();
+        };
+        const groom = () => {
+          if (Date.now() < view.actingUntil) return;
+          const extra = state.needs.hygiene < 35 ? 12 : 0;
+          state.needs.mood = clamp(state.needs.mood + 10 + extra, 0, 100);
+          state.needs.energy = clamp(state.needs.energy - 3, 0, 100);
+          state.needs.hygiene = clamp(state.needs.hygiene + 46, 0, 100);
+          state.bond = clamp(state.bond + 12, 0, MAX_BOND); state.sleeping = false;
+          view.actingUntil = Date.now() + 1800; setAnimation("happy"); speak(pick(phrases.groom));
+          addLog("groom", "Cepillado"); playTone("purr"); saveAndRender();
+        };
+        const toggleSleep = () => {
+          state.sleeping = !state.sleeping;
+          view.target = state.sleeping ? 22 : view.position;
+          speak(state.sleeping ? "No existe el mundo. Solo esta manta." : "Ya. Estoy. No exageres.");
+          addLog(state.sleeping ? "sleep" : "wake", state.sleeping ? "A dormir" : "Despertó");
+          setAnimation(state.sleeping ? "sleep" : "sit"); playTone("tap"); saveAndRender();
+        };
+        const rewardPet = () => {
+          const now = Date.now();
+          if (now - view.lastPetReward < 7000) return;
+          view.lastPetReward = now;
+          state.needs.mood = clamp(state.needs.mood + 2, 0, 100);
+          state.needs.energy = clamp(state.needs.energy - .2, 0, 100);
+          state.bond = clamp(state.bond + 1, 0, MAX_BOND);
+          speak(pick(phrases.pet)); playTone("purr"); saveAndRender();
+        };
+        const setPetting = (on) => {
+          view.petting = on;
+          petSprite.classList.toggle("petting", on);
+          petSprite.classList.toggle("petted", on);
+          if (on) { state.sleeping = false; rewardPet(); }
+        };
+        const resetGame = () => {
+          try { localStorage.removeItem(SAVE_KEY); } catch {}
+          state = initialState(); game.active = false; closeOverlay(); gameScreen.classList.add("hidden"); titleScreen.classList.remove("hidden");
+          view.screen = "title"; view.target = 50; view.position = 50; view.lastPetReward = 0; $("enterLabel").textContent = "Entrar a su casa"; renderHud();
+        };
+        const welcomePhrase = () => {
+          if (state.needs.hunger < 22) return pick(phrases.hungry);
+          if (state.needs.energy < 18) return pick(phrases.tired);
+          if (state.needs.mood < 24) return pick(phrases.sad);
+          if (state.needs.mood > 82 && state.needs.hunger > 55) return pick(phrases.bliss);
+          return pick(phrases.idle);
+        };
+        const interactStage = (event) => {
+          if (event.target.closest("button") || game.active || state.sleeping || view.screen !== "game") return;
+          const bounds = room.getBoundingClientRect();
+          view.target = clamp(((event.clientX - bounds.left) / bounds.width) * 100, 14, 86);
+        };
+        const tick = (now) => {
+          const dt = Math.min(.05, Math.max(0, (now - (view.lastFrame || now)) / 1000));
+          view.lastFrame = now;
+          const currentTime = Date.now();
+          if (state.started && currentTime - state.lastTickAt >= 900) {
+            const elapsed = Math.min(MAX_OFFLINE, Math.max(0, (currentTime - state.lastTickAt) / 1000));
+            const result = advanceNeeds(state.needs, state.sleeping, elapsed);
+            state.needs = result.needs; state.sleeping = result.sleeping; state.lastTickAt = currentTime;
+            renderHud(); queueSave();
+          }
+          if (game.active && currentTime >= game.timer) nextRound();
+          if (view.screen === "game" && view.nextPhrase < currentTime && !state.sleeping && !game.active && !view.petting && view.actingUntil < currentTime) { speak(welcomePhrase()); }
+          let target = view.target;
+          if (state.sleeping) target = 22;
+          else if (game.active && game.pos) target = game.pos.x;
+          else if (view.anim === "eat" && view.actingUntil > currentTime) target = 78;
+          else if (state.needs.hunger < 22) target = 72;
+          const dx = target - view.position;
+          const speed = game.active ? 42 : state.sleeping ? 13 : 20;
+          const step = Math.sign(dx) * Math.min(Math.abs(dx), speed * dt);
+          if (Math.abs(dx) > .25) view.position += step;
+          if (Math.abs(step) > .01) view.facing = step > 0 ? 1 : -1;
+          const moving = Math.abs(dx) > 1.1;
+          let wanted = state.sleeping ? "sleep" : game.active ? (moving ? "walk" : "play") : view.actingUntil > currentTime && view.anim === "eat" ? "eat" : view.actingUntil > currentTime && view.anim === "happy" ? "happy" : moving ? "walk" : "sit";
+          if (wanted !== view.anim) setAnimation(wanted);
+          const clip = clips[view.anim];
+          if (clip.count > 1) {
+            view.frameClock += dt;
+            const frameStep = 1 / clip.fps;
+            if (view.frameClock >= frameStep) {
+              const steps = Math.min(4, Math.floor(view.frameClock / frameStep));
+              view.frameClock -= steps * frameStep;
+              for (let i = 0; i < steps; i += 1) {
+                if (clip.mode === "pingpong") {
+                  if (!view.direction) view.direction = 1;
+                  view.frame += view.direction;
+                  if (view.frame >= clip.count - 1) { view.frame = clip.count - 1; view.direction = -1; }
+                  if (view.frame <= 0) { view.frame = 0; view.direction = 1; }
+                } else view.frame = (view.frame + 1) % clip.count;
+              }
+              const nextSrc = asset(view.anim, view.frame);
+              if (!petSprite.src.endsWith(nextSrc.replace("./", "")) && !petSprite.src.endsWith(nextSrc)) petSprite.src = nextSrc;
+            }
+          }
+          petSprite.style.left = `${view.position}%`;
+          petSprite.style.setProperty("--face", String(view.facing));
+          petSprite.style.transform = `translateX(-50%) scaleX(${view.facing})`;
+          if (game.active && game.pos) view.target = game.pos.x;
+          requestAnimationFrame(tick);
+        };
+
+        $("enterButton").addEventListener("click", () => {
+          if (!state.started) { state.started = true; state.bornAt = Date.now(); state.lastTickAt = Date.now(); speak("Te estaba esperando."); addLog("start", "Mandy llegó a casa"); persist(); }
+          titleScreen.classList.add("hidden"); gameScreen.classList.remove("hidden"); view.screen = "game"; view.lastNeedsTick = Date.now(); renderHud(); playTone("tap");
+        });
+        $("settingsButton").addEventListener("click", () => openOverlay("settings"));
+        $("finishPlay").addEventListener("click", finishPlay);
+        laser.addEventListener("pointerdown", (event) => { event.stopPropagation(); catchLaser(); });
+        overlay.addEventListener("pointerdown", (event) => { if (event.target === overlay) closeOverlay(); });
+        document.addEventListener("keydown", (event) => { if (event.key === "Escape" && !overlay.classList.contains("hidden")) closeOverlay(); });
+        document.querySelectorAll("[data-action]").forEach((button) => {
+          if (button.dataset.action === "pet") {
+            button.addEventListener("pointerdown", (event) => { event.preventDefault(); setPetting(true); speak("Eso. Justo ahí."); });
+            for (const type of ["pointerup", "pointercancel", "pointerleave"]) button.addEventListener(type, () => setPetting(false));
+          } else button.addEventListener("click", () => {
+            if (button.dataset.action === "feed") openOverlay("food");
+            if (button.dataset.action === "play") beginPlay();
+            if (button.dataset.action === "groom") groom();
+            if (button.dataset.action === "sleep") toggleSleep();
+          });
+        });
+        room.addEventListener("pointerdown", (event) => {
+          const box = petSprite.getBoundingClientRect();
+          const padX = Math.max(20, box.width * .16), padY = Math.max(22, box.height * .11);
+          const onMandy = event.clientX >= box.left - padX && event.clientX <= box.right + padX && event.clientY >= box.top - padY && event.clientY <= box.bottom + padY;
+          if (onMandy && !game.active) {
+            event.preventDefault(); room.setPointerCapture?.(event.pointerId); setPetting(true); pushHeart(event.clientX, event.clientY); view.heartLast = Date.now(); return;
+          }
+          interactStage(event);
+        });
+        room.addEventListener("pointermove", (event) => {
+          if (!view.petting) return;
+          const now = Date.now();
+          if (now - (view.heartLast || 0) < 170) return;
+          const box = petSprite.getBoundingClientRect();
+          if (event.clientX >= box.left - 22 && event.clientX <= box.right + 22 && event.clientY >= box.top - 22 && event.clientY <= box.bottom + 22) pushHeart(event.clientX, event.clientY);
+          view.heartLast = now;
+        });
+        for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) room.addEventListener(type, () => setPetting(false));
+        document.addEventListener("visibilitychange", () => { if (document.hidden) persist(); else { view.lastFrame = performance.now(); } });
+        window.addEventListener("pagehide", persist);
+        const saved = readSave();
+        if (saved?.started) {
+          state = saved;
+          const elapsed = Math.min(MAX_OFFLINE, Math.max(0, (Date.now() - (state.lastTickAt || Date.now())) / 1000));
+          const advanced = advanceNeeds(state.needs, state.sleeping, elapsed);
+          state.needs = advanced.needs; state.sleeping = advanced.sleeping; state.lastTickAt = Date.now();
+          $("enterLabel").textContent = "Volver a su casa";
+          renderHud();
+        }
+        // Warm the sprite frames before the player moves Mandy around the room.
+        for (const [name, clip] of Object.entries(clips)) for (let i = 0; i < clip.count; i += 1) { const image = new Image(); image.src = asset(name, i); }
+        requestAnimationFrame(tick);
+      })();
+    </script>
+  </body>
+</html>
